@@ -236,9 +236,6 @@ export const VolunteerProvider: React.FC<{ children: ReactNode }> = ({ children 
       onDetectionEvent: handleDetectionEvent,
       onCapabilities: (capabilities) => {
         setPiCapabilities(capabilities);
-        if (capabilities.speaker_output_available) {
-          setVolunteerMode((current) => current === 'microphone' || current === 'both' ? 'camera' : current);
-        }
       },
       onSourceRejected: (source, reason) => {
         addLog('error', 'media', `Pi rejected ${source} input: ${reason}`);
@@ -366,12 +363,9 @@ export const VolunteerProvider: React.FC<{ children: ReactNode }> = ({ children 
       }
       const capabilities = health.capabilities;
       if (capabilities) setPiCapabilities(capabilities);
-      const microphoneAllowed = capabilities?.browser_microphone_allowed === true
-        && capabilities?.speaker_output_available !== true;
+      const microphoneAllowed = capabilities?.browser_microphone_allowed === true;
       if ((effectiveMode === 'microphone' || effectiveMode === 'both') && !microphoneAllowed) {
-        const reason = capabilities?.speaker_output_available
-          ? 'Pi audio output is owned by the Raspberry Pi.'
-          : 'The Pi has not advertised a working microphone ingestion path.';
+        const reason = 'The Pi has not advertised a working volunteer microphone-ingestion path.';
         if (effectiveMode === 'both') {
           effectiveMode = 'camera';
           setVolunteerMode('camera');
@@ -554,14 +548,6 @@ export const VolunteerProvider: React.FC<{ children: ReactNode }> = ({ children 
 
     addLog('info', 'system', 'Volunteer session terminated by user. Media tracks stopped.');
   }, [addLog, updateTelemetry]);
-
-  useEffect(() => {
-    if (piCapabilities?.speaker_output_available && telemetry.microphoneActive) {
-      addLog('warn', 'media', 'Pi audio output appeared while browser microphone was active. Stopping volunteer media and releasing browser devices.');
-      stopVolunteering();
-      setVolunteerMode('camera');
-    }
-  }, [piCapabilities, telemetry.microphoneActive, stopVolunteering, addLog]);
 
   // Handle browser tab close, unload, and network status changes
   useEffect(() => {

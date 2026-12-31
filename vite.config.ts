@@ -8,6 +8,7 @@ export default defineConfig({
   server: {
     port: 3000,
     host: true,
+    allowedHosts: ["raspberrypi.tail7fd6e5.ts.net"],
   },
   // @ts-ignore
   test: {

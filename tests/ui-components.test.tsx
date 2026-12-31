@@ -68,7 +68,7 @@ describe('AWARESPAN Volunteer Portal — UI Components Suite', () => {
     expect(screen.getByText('START VOLUNTEERING NOW')).toBeInTheDocument();
 
     // The live portal fails closed until the Pi advertises an audio input path.
-    expect(screen.getByText(/Audio donation is locked/i)).toBeInTheDocument();
+    expect(screen.getByText(/volunteer microphone-ingestion path.*unavailable/i)).toBeInTheDocument();
     expect(screen.getByText('02 // Microphone').closest('button')).toBeDisabled();
     fireEvent.click(screen.getByText('01 // Camera'));
     expect(screen.getByText('Target Video Camera')).toBeInTheDocument();

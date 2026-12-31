@@ -24,8 +24,8 @@ export const PiSpeakerStatusPanel: React.FC = () => {
           </div>
           <p className="mt-1 text-xs leading-relaxed text-[#bfbfbf]">
             {detected
-              ? 'The portal will not request microphone access or offer an audio source. The Raspberry Pi alone controls its local output.'
-              : 'Browser microphone donation remains disabled until the Pi confirms that an audio input path is configured. The portal never plays deterrence audio locally.'}
+              ? 'This is playback-only hardware. It does not own or disable the volunteer device camera or microphone. The Pi alone controls local deterrence output.'
+              : 'Pi playback ownership is separate from volunteer input. The portal never plays deterrence audio locally.'}
           </p>
           {piCapabilities?.speaker_output_cards?.length ? (
             <div className="mt-2 text-[10px] font-mono text-[#737373] break-words">{piCapabilities.speaker_output_cards.join(' · ')}</div>
