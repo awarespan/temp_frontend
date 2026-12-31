@@ -9,45 +9,48 @@ interface NodeInfo {
 }
 
 export const TestMediaSubmission: React.FC = () => {
-  const [nodes, setNodes] = useState<NodeInfo[]>([
-    { id: 'sip-pi-001', name: 'Raspberry Pi 5 (sip-pi-001)', status: 'ONLINE', batteryLevel: 98 },
-    { id: 'node-edge-02', name: 'Raspberry Pi (node-edge-02)', status: 'ONLINE', batteryLevel: 85 },
-  ]);
-  const [selectedNodeId, setSelectedNodeId] = useState<string>('sip-pi-001');
+  const [nodes, setNodes] = useState<NodeInfo[]>([]);
+  const [nodesLoading, setNodesLoading] = useState(true);
+  const [nodesError, setNodesError] = useState<string | null>(null);
+  const [selectedNodeId, setSelectedNodeId] = useState<string>('');
   const [mediaType, setMediaType] = useState<'IMAGE' | 'VIDEO' | 'AUDIO'>('IMAGE');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
-  const [uploadStatus, setUploadStatus] = useState<'IDLE' | 'UPLOADING' | 'DISPATCHED' | 'PROCESSING' | 'COMPLETED' | 'FAILED'>('IDLE');
+  const [uploadStatus, setUploadStatus] = useState<'IDLE' | 'UPLOADING' | 'DISPATCHED' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'TIMED_OUT'>('IDLE');
   const [progress, setProgress] = useState<number>(0);
   const [statusMessage, setStatusMessage] = useState<string>('');
   const [result, setResult] = useState<any>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const backendBaseUrl = 'https://api.awarespan.bchbenjamin.in';
+  const backendBaseUrl = import.meta.env.VITE_BACKEND_API_URL || 'https://api.awarespan.bchbenjamin.in';
 
   useEffect(() => {
-    // Fetch registered nodes dynamically from central backend
+    let active = true;
     fetch(`${backendBaseUrl}/api/v1/nodes`)
-      .then(res => {
-        if (res.ok) return res.json();
-        return null;
+      .then(async (res) => {
+        if (res.status === 401 || res.status === 403) throw new Error('Backend operator authentication is required to load registered nodes. The Pi volunteer login is separate.');
+        if (!res.ok) throw new Error(`Node discovery failed with HTTP ${res.status}.`);
+        const data = await res.json();
+        if (!Array.isArray(data)) throw new Error('The backend returned an invalid node list.');
+        return data.map((n: any) => ({ id: String(n.id || ''), name: n.name || n.id, status: n.status || 'UNKNOWN', batteryLevel: n.batteryLevel })).filter((n: NodeInfo) => n.id);
       })
-      .then(data => {
-        if (data && Array.isArray(data)) {
-          setNodes(data.map((n: any) => ({
-            id: n.id,
-            name: n.name || n.id,
-            status: n.status || 'ONLINE',
-            batteryLevel: n.batteryLevel,
-          })));
-        }
+      .then((registeredNodes: NodeInfo[]) => {
+        if (!active) return;
+        setNodes(registeredNodes);
+        setSelectedNodeId(registeredNodes[0]?.id || '');
+        if (registeredNodes.length === 0) setNodesError('No registered Raspberry Pi nodes are available.');
       })
-      .catch(() => {
-        // Fall back to default detected node list
-      });
-  }, []);
+      .catch((err: unknown) => {
+        if (!active) return;
+        setNodes([]); setSelectedNodeId('');
+        setNodesError(err instanceof Error ? err.message : 'Could not load registered Raspberry Pi nodes.');
+      })
+      .finally(() => { if (active) setNodesLoading(false); });
+    return () => { active = false; if (pollTimerRef.current) clearInterval(pollTimerRef.current); };
+  }, [backendBaseUrl]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -67,7 +70,7 @@ export const TestMediaSubmission: React.FC = () => {
   };
 
   const handleSubmit = async () => {
-    if (!selectedFile) return;
+    if (!selectedFile || !selectedNodeId || !nodes.some((node) => node.id === selectedNodeId) || nodesLoading) return;
 
     setUploadStatus('UPLOADING');
     setProgress(15);
@@ -87,6 +90,7 @@ export const TestMediaSubmission: React.FC = () => {
       });
 
       if (!response.ok) {
+        if (response.status === 401 || response.status === 403) throw new Error('Backend operator authentication is required to submit test media.');
         throw new Error(`Upload failed with HTTP ${response.status}`);
       }
 
@@ -97,15 +101,17 @@ export const TestMediaSubmission: React.FC = () => {
 
       // Poll for processing outcome
       const currentMediaId = data.mediaId;
+      if (!currentMediaId) throw new Error('The backend returned no media ID; processing cannot be tracked.');
       let attempts = 0;
-      const pollTimer = setInterval(async () => {
+      pollTimerRef.current = setInterval(async () => {
         attempts++;
         try {
           const pollRes = await fetch(`${backendBaseUrl}/api/v1/media/${currentMediaId}/result`);
           if (pollRes.ok) {
             const resData = await pollRes.json();
             if (resData.status === 'INCIDENT_GENERATED' || resData.status === 'PROCESSED') {
-              clearInterval(pollTimer);
+              if (pollTimerRef.current) clearInterval(pollTimerRef.current);
+              pollTimerRef.current = null;
               setProgress(100);
               setUploadStatus('COMPLETED');
               setResult(resData);
@@ -120,10 +126,11 @@ export const TestMediaSubmission: React.FC = () => {
         } catch (_) {}
 
         if (attempts >= 15) {
-          clearInterval(pollTimer);
-          setProgress(100);
-          setUploadStatus('COMPLETED');
-          setStatusMessage(`Media routed and consumed by edge node [${selectedNodeId}].`);
+          if (pollTimerRef.current) clearInterval(pollTimerRef.current);
+          pollTimerRef.current = null;
+          setUploadStatus('TIMED_OUT');
+          setProgress(85);
+          setStatusMessage('Upload was dispatched, but the Pi result was not confirmed. Check node connectivity before retrying.');
         }
       }, 1500);
 
@@ -166,6 +173,8 @@ export const TestMediaSubmission: React.FC = () => {
             ))}
           </select>
         </div>
+        {nodesLoading && <p className="mt-2 text-[11px] text-[#737373]">Loading registered nodes…</p>}
+        {nodesError && <p role="alert" className="mt-2 text-[11px] text-amber-300">{nodesError}</p>}
       </div>
 
       {/* Media Type Tabs */}
@@ -261,7 +270,7 @@ export const TestMediaSubmission: React.FC = () => {
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
         <button
           type="button"
-          disabled={!selectedFile || uploadStatus === 'UPLOADING'}
+          disabled={!selectedFile || !selectedNodeId || nodesLoading || nodes.length === 0 || uploadStatus === 'UPLOADING' || uploadStatus === 'DISPATCHED'}
           onClick={handleSubmit}
           className="w-full sm:w-auto px-6 py-2.5 bg-[#ff4f2b] hover:bg-[#e03d1b] text-black font-mono text-xs font-semibold uppercase tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2"
         >
@@ -273,7 +282,7 @@ export const TestMediaSubmission: React.FC = () => {
           <div className="text-xs font-mono text-[#bfbfbf] flex items-center gap-2">
             <span className={`w-2 h-2 rounded-full ${
               uploadStatus === 'COMPLETED' ? 'bg-emerald-500' :
-              uploadStatus === 'FAILED' ? 'bg-rose-500' : 'bg-[#ff4f2b] animate-pulse'
+              uploadStatus === 'FAILED' ? 'bg-rose-500' : uploadStatus === 'TIMED_OUT' ? 'bg-amber-400' : 'bg-[#ff4f2b] animate-pulse'
             }`} />
             <span>{statusMessage}</span>
           </div>
@@ -286,7 +295,7 @@ export const TestMediaSubmission: React.FC = () => {
           <div
             className={`h-full transition-all duration-300 ${
               uploadStatus === 'COMPLETED' ? 'bg-emerald-500' :
-              uploadStatus === 'FAILED' ? 'bg-rose-500' : 'bg-[#ff4f2b]'
+              uploadStatus === 'FAILED' ? 'bg-rose-500' : uploadStatus === 'TIMED_OUT' ? 'bg-amber-400' : 'bg-[#ff4f2b]'
             }`}
             style={{ width: `${progress}%` }}
           />
