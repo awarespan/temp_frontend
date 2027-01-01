@@ -1,12 +1,22 @@
-import React from 'react';
-import { useVolunteer } from '../context/VolunteerContext';
-import { Camera, Mic, Radio, Play, Square, RefreshCw, AlertCircle } from 'lucide-react';
+import React from "react";
+import { useVolunteer } from "../context/VolunteerContext";
+import {
+  Camera,
+  Mic,
+  Radio,
+  Play,
+  Square,
+  RefreshCw,
+  AlertCircle,
+} from "lucide-react";
 
 interface VolunteerControlsProps {
   onOpenAuthPrompt: () => void;
 }
 
-export const VolunteerControls: React.FC<VolunteerControlsProps> = ({ onOpenAuthPrompt }) => {
+export const VolunteerControls: React.FC<VolunteerControlsProps> = ({
+  onOpenAuthPrompt,
+}) => {
   const {
     connectionState,
     volunteerMode,
@@ -23,16 +33,21 @@ export const VolunteerControls: React.FC<VolunteerControlsProps> = ({ onOpenAuth
   } = useVolunteer();
 
   const isVolunteering =
-    connectionState === 'CAMERA_CONNECTED' ||
-    connectionState === 'MICROPHONE_CONNECTED' ||
-    connectionState === 'BOTH_CONNECTED' ||
-    connectionState === 'CONNECTING' ||
-    connectionState === 'AWAITING_PI_ACK' ||
-    connectionState === 'RECONNECTING';
+    connectionState === "CAMERA_CONNECTED" ||
+    connectionState === "MICROPHONE_CONNECTED" ||
+    connectionState === "BOTH_CONNECTED" ||
+    connectionState === "CONNECTING" ||
+    connectionState === "AWAITING_PI_ACK" ||
+    connectionState === "RECONNECTING";
 
-  const microphoneBlocked = !config.mockMode && (piCapabilities?.speaker_output_available === true || piCapabilities?.browser_microphone_allowed !== true);
-  const showCameraSelect = volunteerMode === 'camera' || volunteerMode === 'both';
-  const showMicSelect = volunteerMode === 'microphone' || volunteerMode === 'both';
+  const microphoneBlocked =
+    !config.mockMode &&
+    (piCapabilities?.speaker_output_available === true ||
+      piCapabilities?.browser_microphone_allowed !== true);
+  const showCameraSelect =
+    volunteerMode === "camera" || volunteerMode === "both";
+  const showMicSelect =
+    volunteerMode === "microphone" || volunteerMode === "both";
 
   const handleStart = async () => {
     if (!session) {
@@ -71,11 +86,11 @@ export const VolunteerControls: React.FC<VolunteerControlsProps> = ({ onOpenAuth
           <button
             type="button"
             disabled={isVolunteering}
-            onClick={() => setVolunteerMode('camera')}
+            onClick={() => setVolunteerMode("camera")}
             className={`flex items-center justify-center gap-2 py-3 px-4 font-mono text-xs uppercase tracking-wider transition-colors border cursor-pointer disabled:opacity-60 ${
-              volunteerMode === 'camera'
-                ? 'bg-[#ff4f2b] text-black border-[#ff4f2b] font-semibold'
-                : 'bg-[#000000] text-[#f5f5f5] border-[#3c3c3c] hover:border-[#bfbfbf]'
+              volunteerMode === "camera"
+                ? "bg-[#ff4f2b] text-black border-[#ff4f2b] font-semibold"
+                : "bg-[#000000] text-[#f5f5f5] border-[#3c3c3c] hover:border-[#bfbfbf]"
             }`}
           >
             <Camera className="w-4 h-4" />
@@ -86,11 +101,11 @@ export const VolunteerControls: React.FC<VolunteerControlsProps> = ({ onOpenAuth
           <button
             type="button"
             disabled={isVolunteering || microphoneBlocked}
-            onClick={() => setVolunteerMode('microphone')}
+            onClick={() => setVolunteerMode("microphone")}
             className={`flex items-center justify-center gap-2 py-3 px-4 font-mono text-xs uppercase tracking-wider transition-colors border cursor-pointer disabled:opacity-60 ${
-              volunteerMode === 'microphone'
-                ? 'bg-[#ff4f2b] text-black border-[#ff4f2b] font-semibold'
-                : 'bg-[#000000] text-[#f5f5f5] border-[#3c3c3c] hover:border-[#bfbfbf]'
+              volunteerMode === "microphone"
+                ? "bg-[#ff4f2b] text-black border-[#ff4f2b] font-semibold"
+                : "bg-[#000000] text-[#f5f5f5] border-[#3c3c3c] hover:border-[#bfbfbf]"
             }`}
           >
             <Mic className="w-4 h-4" />
@@ -101,11 +116,11 @@ export const VolunteerControls: React.FC<VolunteerControlsProps> = ({ onOpenAuth
           <button
             type="button"
             disabled={isVolunteering || microphoneBlocked}
-            onClick={() => setVolunteerMode('both')}
+            onClick={() => setVolunteerMode("both")}
             className={`flex items-center justify-center gap-2 py-3 px-4 font-mono text-xs uppercase tracking-wider transition-colors border cursor-pointer disabled:opacity-60 ${
-              volunteerMode === 'both'
-                ? 'bg-[#ff4f2b] text-black border-[#ff4f2b] font-semibold'
-                : 'bg-[#000000] text-[#f5f5f5] border-[#3c3c3c] hover:border-[#bfbfbf]'
+              volunteerMode === "both"
+                ? "bg-[#ff4f2b] text-black border-[#ff4f2b] font-semibold"
+                : "bg-[#000000] text-[#f5f5f5] border-[#3c3c3c] hover:border-[#bfbfbf]"
             }`}
           >
             <div className="flex items-center gap-1">
@@ -120,17 +135,21 @@ export const VolunteerControls: React.FC<VolunteerControlsProps> = ({ onOpenAuth
         {microphoneBlocked && (
           <p className="mt-3 text-[11px] font-mono text-amber-300 flex items-center gap-1.5">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-            <span>{piCapabilities?.speaker_output_available
-              ? 'Pi playback is independent of browser input. Microphone donation is unavailable because the Pi has not enabled its volunteer audio-ingestion path.'
-              : 'The Pi has not advertised an operational volunteer microphone-ingestion path. Audio donation is unavailable.'}</span>
+            <span>
+              {piCapabilities?.speaker_output_available
+                ? "Pi playback is independent of browser input. Microphone donation is unavailable because the Pi has not enabled its volunteer audio-ingestion path."
+                : "The Pi has not advertised an operational volunteer microphone-ingestion path. Audio donation is unavailable."}
+            </span>
           </p>
         )}
 
-        {volunteerMode === 'both' && (
+        {volunteerMode === "both" && (
           <p className="mt-2 text-[11px] font-mono text-[#bfbfbf] flex items-center gap-1.5">
             <AlertCircle className="w-3.5 h-3.5 text-[#ff4f2b] shrink-0" />
             <span>
-              Both source permissions are required. Pi speaker output does not interfere with browser microphone capture; microphone donation requires a supported Pi ingestion path.
+              Both source permissions are required. Pi speaker output does not
+              interfere with browser microphone capture; microphone donation
+              requires a supported Pi ingestion path.
             </span>
           </p>
         )}
@@ -193,11 +212,17 @@ export const VolunteerControls: React.FC<VolunteerControlsProps> = ({ onOpenAuth
       <div className="pt-2 border-t border-[#3c3c3c] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="text-xs font-mono text-[#737373]">
           {isVolunteering ? (
-            <span className="text-emerald-400">● Session is transmitting media</span>
+            <span className="text-emerald-400">
+              ● Session is transmitting media
+            </span>
           ) : session ? (
-            <span>Ready to volunteer. Device permissions will be requested on start.</span>
+            <span>
+              Ready to volunteer. Device permissions will be requested on start.
+            </span>
           ) : (
-            <span className="text-amber-400">Authentication required before volunteering.</span>
+            <span className="text-amber-400">
+              Authentication required before volunteering.
+            </span>
           )}
         </div>
 
@@ -206,7 +231,7 @@ export const VolunteerControls: React.FC<VolunteerControlsProps> = ({ onOpenAuth
             <button
               type="button"
               onClick={stopVolunteering}
-              className="w-full sm:w-auto px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-mono text-xs uppercase tracking-wider font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-lg"
+              className="w-full sm:w-auto px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-mono text-xs uppercase tracking-wider font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer "
             >
               <Square className="w-4 h-4 fill-white" />
               <span>STOP VOLUNTEERING</span>
@@ -215,7 +240,7 @@ export const VolunteerControls: React.FC<VolunteerControlsProps> = ({ onOpenAuth
             <button
               type="button"
               onClick={handleStart}
-              className="w-full sm:w-auto px-6 py-3 bg-[#ff4f2b] hover:bg-[#e04523] text-black font-mono text-xs uppercase tracking-wider font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-lg"
+              className="w-full sm:w-auto px-6 py-3 bg-[#ff4f2b] hover:bg-[#e04523] text-black font-mono text-xs uppercase tracking-wider font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer "
             >
               <Play className="w-4 h-4 fill-black" />
               <span>START VOLUNTEERING NOW</span>

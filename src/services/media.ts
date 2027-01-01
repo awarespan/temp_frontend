@@ -10,7 +10,7 @@ export interface DeviceLists {
 }
 
 export interface AudioLevels {
-  rms: number;  // 0 - 100
+  rms: number; // 0 - 100
   peak: number; // 0 - 100
 }
 
@@ -33,11 +33,11 @@ export class MediaCaptureManager {
 
     try {
       const devices = await navigator.mediaDevices.enumerateDevices();
-      const cameras = devices.filter((d) => d.kind === 'videoinput');
-      const microphones = devices.filter((d) => d.kind === 'audioinput');
+      const cameras = devices.filter((d) => d.kind === "videoinput");
+      const microphones = devices.filter((d) => d.kind === "audioinput");
       return { cameras, microphones };
     } catch (err) {
-      console.error('[MediaCaptureManager] Error enumerating devices:', err);
+      console.error("[MediaCaptureManager] Error enumerating devices:", err);
       return { cameras: [], microphones: [] };
     }
   }
@@ -67,7 +67,9 @@ export class MediaCaptureManager {
 
     const audioConstraints: MediaTrackConstraints | boolean = options.audio
       ? {
-          deviceId: options.microphoneId ? { exact: options.microphoneId } : undefined,
+          deviceId: options.microphoneId
+            ? { exact: options.microphoneId }
+            : undefined,
           echoCancellation: true,
           noiseSuppression: true,
           autoGainControl: true,
@@ -89,10 +91,10 @@ export class MediaCaptureManager {
 
       // Initialize offscreen canvas for frame capture
       if (options.video && stream.getVideoTracks().length > 0) {
-        this.offscreenCanvas = document.createElement('canvas');
+        this.offscreenCanvas = document.createElement("canvas");
         this.offscreenCanvas.width = options.width || 640;
         this.offscreenCanvas.height = options.height || 360;
-        this.offscreenCtx = this.offscreenCanvas.getContext('2d');
+        this.offscreenCtx = this.offscreenCanvas.getContext("2d");
       }
 
       this.frameSequence = 0;
@@ -108,7 +110,10 @@ export class MediaCaptureManager {
    */
   private initAudioAnalyser(stream: MediaStream): void {
     try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+          .webkitAudioContext;
       if (!AudioCtx) return;
 
       this.audioContext = new AudioCtx();
@@ -119,7 +124,7 @@ export class MediaCaptureManager {
       this.audioSourceNode = this.audioContext.createMediaStreamSource(stream);
       this.audioSourceNode.connect(this.analyserNode);
     } catch (e) {
-      console.warn('[MediaCaptureManager] Web Audio API init error:', e);
+      console.warn("[MediaCaptureManager] Web Audio API init error:", e);
     }
   }
 
@@ -161,7 +166,7 @@ export class MediaCaptureManager {
    */
   public captureFrame(
     videoElement: HTMLVideoElement,
-    quality: number = 0.65
+    quality: number = 0.65,
   ): { frameId: number; tsMs: number; jpegB64: string } | null {
     if (!this.mediaStream || !this.offscreenCanvas || !this.offscreenCtx) {
       return null;
@@ -176,9 +181,9 @@ export class MediaCaptureManager {
 
     try {
       this.offscreenCtx.drawImage(videoElement, 0, 0, width, height);
-      const dataUrl = this.offscreenCanvas.toDataURL('image/jpeg', quality);
+      const dataUrl = this.offscreenCanvas.toDataURL("image/jpeg", quality);
       // Strip 'data:image/jpeg;base64,' prefix
-      const commaIdx = dataUrl.indexOf(',');
+      const commaIdx = dataUrl.indexOf(",");
       const jpegB64 = commaIdx >= 0 ? dataUrl.substring(commaIdx + 1) : dataUrl;
 
       this.frameSequence += 1;
@@ -188,9 +193,45 @@ export class MediaCaptureManager {
         jpegB64,
       };
     } catch (e) {
-      console.warn('[MediaCaptureManager] Frame capture error:', e);
+      console.warn("[MediaCaptureManager] Frame capture error:", e);
       return null;
     }
+  }
+
+  /**
+   * Release only the microphone while preserving an active camera stream.
+   * The volunteer session may continue with video when node audio capabilities
+   * change after pairing; stopping every track would tear down the camera too.
+   */
+  public stopAudioCapture(): MediaStream | null {
+    if (this.mediaStream) {
+      this.mediaStream.getAudioTracks().forEach((track) => track.stop());
+      const videoTracks = this.mediaStream
+        .getVideoTracks()
+        .filter((track) => track.readyState === "live");
+      this.mediaStream =
+        videoTracks.length > 0 ? new MediaStream(videoTracks) : null;
+    }
+    if (this.audioSourceNode) {
+      this.audioSourceNode.disconnect();
+      this.audioSourceNode = null;
+    }
+    if (this.analyserNode) {
+      this.analyserNode.disconnect();
+      this.analyserNode = null;
+    }
+    if (this.audioContext && this.audioContext.state !== "closed") {
+      void this.audioContext
+        .close()
+        .catch((error) =>
+          console.warn(
+            "[MediaCaptureManager] AudioContext close error:",
+            error,
+          ),
+        );
+    }
+    this.audioContext = null;
+    return this.mediaStream;
   }
 
   /**
@@ -215,11 +256,11 @@ export class MediaCaptureManager {
       this.analyserNode = null;
     }
 
-    if (this.audioContext && this.audioContext.state !== 'closed') {
+    if (this.audioContext && this.audioContext.state !== "closed") {
       try {
         this.audioContext.close();
       } catch (e) {
-        console.warn('[MediaCaptureManager] AudioContext close error:', e);
+        console.warn("[MediaCaptureManager] AudioContext close error:", e);
       }
       this.audioContext = null;
     }
@@ -233,10 +274,18 @@ export class MediaCaptureManager {
   }
 
   public hasVideo(): boolean {
-    return !!(this.mediaStream && this.mediaStream.getVideoTracks().length > 0 && this.mediaStream.getVideoTracks()[0].readyState === 'live');
+    return !!(
+      this.mediaStream &&
+      this.mediaStream.getVideoTracks().length > 0 &&
+      this.mediaStream.getVideoTracks()[0].readyState === "live"
+    );
   }
 
   public hasAudio(): boolean {
-    return !!(this.mediaStream && this.mediaStream.getAudioTracks().length > 0 && this.mediaStream.getAudioTracks()[0].readyState === 'live');
+    return !!(
+      this.mediaStream &&
+      this.mediaStream.getAudioTracks().length > 0 &&
+      this.mediaStream.getAudioTracks()[0].readyState === "live"
+    );
   }
 }

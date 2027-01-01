@@ -1,17 +1,17 @@
-import React, { useState } from 'react';
-import { Header } from './components/Header';
-import { OverviewSection } from './components/OverviewSection';
-import { TestMediaSubmission } from './components/TestMediaSubmission';
-import { VolunteerControls } from './components/VolunteerControls';
-import { MediaPreview } from './components/MediaPreview';
-import { PiSpeakerStatusPanel } from './components/PiSpeakerStatusPanel';
-import { DetectionEvidence } from './components/DetectionEvidence';
-import { SessionMonitor } from './components/SessionMonitor';
-import { TerminalLogs } from './components/TerminalLogs';
-import { LoginModal } from './components/LoginModal';
-import { ConfigModal } from './components/ConfigModal';
-import { BackendContractDocs } from './components/BackendContractDocs';
-import { ShieldAlert, Info } from 'lucide-react';
+import React, { useState } from "react";
+import { Header } from "./components/Header";
+import { OverviewSection } from "./components/OverviewSection";
+import { TestMediaSubmission } from "./components/TestMediaSubmission";
+import { VolunteerControls } from "./components/VolunteerControls";
+import { MediaPreview } from "./components/MediaPreview";
+import { PiSpeakerStatusPanel } from "./components/PiSpeakerStatusPanel";
+import { DetectionEvidence } from "./components/DetectionEvidence";
+import { SessionMonitor } from "./components/SessionMonitor";
+import { TerminalLogs } from "./components/TerminalLogs";
+import { LoginModal } from "./components/LoginModal";
+import { ConfigModal } from "./components/ConfigModal";
+import { BackendContractDocs } from "./components/BackendContractDocs";
+import { ShieldAlert, Info } from "lucide-react";
 
 export const App: React.FC = () => {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -19,7 +19,7 @@ export const App: React.FC = () => {
   const [isDocsOpen, setIsDocsOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#000000] text-[#f5f5f5] flex flex-col font-mono selection:bg-[#ff4f2b] selection:text-black">
+    <div className="min-h-screen bg-[#000000] text-[#f5f5f5] flex flex-col font-sans selection:bg-[#ff4f2b] selection:text-black">
       {/* Top sticky navigation bar */}
       <Header
         onOpenAuth={() => setIsAuthOpen(true)}
@@ -31,7 +31,6 @@ export const App: React.FC = () => {
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 py-8">
         {/* Hero Section Banner */}
         <section className="mb-8 border border-[#3c3c3c] bg-[#000000] p-6 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-48 h-full bg-gradient-to-l from-[#ff4f2b]/10 to-transparent pointer-events-none" />
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <div className="text-xs font-mono uppercase text-[#ff4f2b] tracking-widest mb-1.5 flex items-center gap-2">
@@ -42,9 +41,10 @@ export const App: React.FC = () => {
                 Volunteer Camera Portal
               </h1>
               <p className="text-xs text-[#bfbfbf] max-w-2xl mt-2 leading-relaxed">
-                Allows authorized operator devices to volunteer camera input as an auxiliary observation feed
-                for an AWARESPAN Raspberry Pi edge node. Audio output remains Pi-owned; browser microphone
-                donation is disabled until a live Pi-side input pipeline is available.
+                Allows authorized operator devices to volunteer camera input as
+                an auxiliary observation feed for an AWARESPAN Raspberry Pi edge
+                node. Audio output remains Pi-owned; browser microphone donation
+                is disabled until a live Pi-side input pipeline is available.
               </p>
             </div>
 
@@ -87,9 +87,11 @@ export const App: React.FC = () => {
               Security &amp; Architectural Isolation Notice
             </div>
             <p>
-              This portal does not perform AI threat detection, does not store media recordings in cloud storage,
-              and contains no Telegram bot tokens. All operational threat decisions and Telegram notifications
-              originate authoritatively from the Raspberry Pi edge node.
+              This portal does not perform AI threat detection, does not store
+              media recordings in cloud storage, and contains no Telegram bot
+              tokens. All operational threat decisions and Telegram
+              notifications originate authoritatively from the Raspberry Pi edge
+              node.
             </p>
           </div>
         </section>
@@ -126,8 +128,14 @@ export const App: React.FC = () => {
 
       {/* Modals */}
       <LoginModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
-      <ConfigModal isOpen={isConfigOpen} onClose={() => setIsConfigOpen(false)} />
-      <BackendContractDocs isOpen={isDocsOpen} onClose={() => setIsDocsOpen(false)} />
+      <ConfigModal
+        isOpen={isConfigOpen}
+        onClose={() => setIsConfigOpen(false)}
+      />
+      <BackendContractDocs
+        isOpen={isDocsOpen}
+        onClose={() => setIsDocsOpen(false)}
+      />
     </div>
   );
 };

@@ -1,31 +1,31 @@
 # AWARESPAN — Temporary Volunteer Camera Portal
 
-> *A modular, lightweight, temporary web application for authorized operator devices to volunteer camera input to an AWARESPAN Raspberry Pi edge node. The Pi owns local audio output; browser microphone donation is disabled until a real Pi-side input pipeline is commissioned.*
+> _A modular, lightweight, temporary web application for authorized operator devices to volunteer camera input to an AWARESPAN Raspberry Pi edge node. The Pi owns local audio output; browser microphone donation is disabled until a real Pi-side input pipeline is commissioned._
 
 ---
 
 ## 1. Architectural Philosophy
 
-* **Sole Backend:** The Raspberry Pi edge node running `node-core-processing` (`node-backend`) is the authoritative backend. No intermediary cloud servers, databases, or API gateways are introduced.
-* **Separation of Concerns:** The frontend performs **zero AI threat detection**. Frames are encoded and transmitted directly to the Pi's WebSocket ingestion endpoint (`/ingest`), where YOLOv8 inference and threat assessment execute.
-* **Strict Security:** No persistent passwords, TOTP secrets, or Telegram bot tokens exist in the frontend code or browser `localStorage`. Credentials are held as ephemeral in-memory sessions with automatic expiration.
-* **Temporary Nature:** The interface is engineered as an isolated, standalone client that can be retired cleanly when dedicated camera/mic hardware is connected to the Pi.
+- **Node-hosted runtime:** The active AWARESPAN node running `node-core-processing` serves this portal from its volunteer gateway. Live camera donation connects directly to that same node; no Vercel or Cloudflare hosting is involved.
+- **Separation of Concerns:** The frontend performs **zero AI threat detection**. Frames are encoded and transmitted directly to the Pi's WebSocket ingestion endpoint (`/ingest`), where YOLOv8 inference and threat assessment execute.
+- **Strict Security:** No persistent passwords, TOTP secrets, or Telegram bot tokens exist in the frontend code or browser `localStorage`. Credentials are held as ephemeral in-memory sessions with automatic expiration.
+- **Temporary Nature:** The interface is engineered as an isolated, standalone client that can be retired cleanly when dedicated camera/mic hardware is connected to the Pi.
 
 ---
 
 ## 2. Design Compliance
 
-The application strictly implements the design system documented in the primary website specification (`landing-page/docs/DESIGN.md`):
+The application follows the AWARESPAN visual system: black/carbon surfaces, ember orange actions, bone-white text, sharp rectangular geometry, Inter body/display typography and Chivo Mono operational labels.
 
-* **Color Palette:**
-  * **Ember Orange (`#ff4f2b`):** CTAs, active toggles, focal alerts.
-  * **Void Black (`#000000`):** Core background canvas and media viewport.
-  * **Carbon (`#1a1a1a`):** Modular panels and input backgrounds.
-  * **Graphite (`#3c3c3c`):** 1px structural hairlines and dividers.
-  * **Steel Mid (`#737373`):** Metadata, secondary readouts, timestamps.
-  * **Bone White (`#f5f5f5`):** Primary headings, labels, and text.
-* **Geometry:** **`0px` border-radius** on all buttons, inputs, badges, and cards.
-* **Typography:** `Chivo Mono` & `JetBrains Mono` for a terminal/control-room aesthetic.
+- **Color Palette:**
+  - **Ember Orange (`#ff4f2b`):** CTAs, active toggles, focal alerts.
+  - **Void Black (`#000000`):** Core background canvas and media viewport.
+  - **Carbon (`#1a1a1a`):** Modular panels and input backgrounds.
+  - **Graphite (`#3c3c3c`):** 1px structural hairlines and dividers.
+  - **Steel Mid (`#737373`):** Metadata, secondary readouts, timestamps.
+  - **Bone White (`#f5f5f5`):** Primary headings, labels, and text.
+- **Geometry:** **`0px` border-radius** on all buttons, inputs, badges, and cards.
+- **Typography:** `Chivo Mono` & `JetBrains Mono` for a terminal/control-room aesthetic.
 
 ---
 
@@ -33,58 +33,72 @@ The application strictly implements the design system documented in the primary 
 
 Inspection of `node-backend` (`origin https://github.com/awarespan/node-core-processing.git`) identified:
 
-* **Port:** `8766` (Configurable via `RUNTIME_PORT`).
-* **Health Probe:** `ws://<pi_host>:8766/health` &rarr; responds with node ID and Pi audio/input capabilities, then closes.
-* **Visual Frame Ingest:** `ws://<pi_host>:8766/ingest` &rarr; accepts JSON packets matching `{ type: "frame", frame_id, ts_ms, jpeg_b64 }`.
-* **Dashboard Stream:** `ws://<pi_host>:8766/` &rarr; broadcasts annotated frames and threat evaluation logs.
+- **Port:** `8766` (Configurable via `RUNTIME_PORT`).
+- **Health Probe:** `ws://<pi_host>:8766/health` &rarr; responds with node ID and Pi audio/input capabilities, then closes.
+- **Visual Frame Ingest:** `ws://<pi_host>:8766/ingest` &rarr; accepts JSON packets matching `{ type: "frame", frame_id, ts_ms, jpeg_b64 }`.
+- **Dashboard Stream:** `ws://<pi_host>:8766/` &rarr; broadcasts annotated frames and threat evaluation logs.
 
-*See [`BACKEND_CONTRACT.md`](./BACKEND_CONTRACT.md) for the integration contract, Pi-owned audio interlock, and evidence feed.*
+_See [`BACKEND_CONTRACT.md`](./BACKEND_CONTRACT.md) for the integration contract, Pi-owned audio interlock, and evidence feed._
 
 ---
 
 ## 4. Getting Started & Development
 
 ### Prerequisites
-* Node.js v20+ or v22+
-* npm v10+
+
+- Node.js v20+ or v22+
+- npm v10+
 
 ### Installation
+
 ```bash
 cd temp_frontend
 npm install
 ```
 
 ### Environment Configuration
+
 Copy the template configuration:
+
 ```bash
 cp .env.example .env
 ```
 
-| Variable | Default | Description |
-| :--- | :--- | :--- |
-| `VITE_PI_HOST` | `192.168.1.50` | Hostname or IP of Raspberry Pi edge node |
-| `VITE_PI_PORT` | `8766` | Node runtime WebSocket port |
-| `VITE_PI_USE_SSL` | `false` | Set `true` for WSS / HTTPS |
-| `VITE_PI_NODE_ID` | `sip-pi-001` | Edge node identifier |
-| `VITE_MOCK_MODE` | `true` in dev | High-fidelity hardware simulation mode |
+| Variable          | Default        | Description                              |
+| :---------------- | :------------- | :--------------------------------------- |
+| `VITE_PI_HOST`    | `192.168.1.50` | Hostname or IP of Raspberry Pi edge node |
+| `VITE_PI_PORT`    | `8766`         | Node runtime WebSocket port              |
+| `VITE_PI_USE_SSL` | `false`        | Set `true` for WSS / HTTPS               |
+| `VITE_PI_NODE_ID` | `sip-pi-001`   | Edge node identifier                     |
+| `VITE_MOCK_MODE`  | `true` in dev  | High-fidelity hardware simulation mode   |
 
 ### Running the Development Server
+
 ```bash
 npm run dev
 ```
+
 Open `http://localhost:3000` in any modern browser.
 
 ### Running Test Suite
+
 Execute the 17 mandatory lifecycle tests and UI component tests:
+
 ```bash
 npm run test
 ```
 
-### Production Build
+### Node-hosted production build
+
+The Pi's `node-core-processing` volunteer gateway serves the built static files. This repository is the canonical portal source; it is not a Vercel or Cloudflare deployment.
+
 ```bash
-npm run build
+npm ci
+npm test
+VITE_MOCK_MODE=false npm run build
 ```
-Build output is generated into the `dist/` directory.
+
+Copy the resulting `dist/` contents to the node runtime's `static/volunteer/` directory (the node-core portal sync/build script performs this step). The portal defaults to the hostname and HTTPS scheme from which it is served, so each node naturally targets itself. `VITE_PI_HOST`, `VITE_PI_GATEWAY_PORT`, and `VITE_PI_USE_SSL` are optional overrides for unusual network layouts.
 
 ---
 
@@ -112,10 +126,9 @@ The portal's Vitest test suite (`tests/all-17-requirements.test.ts`) verifies:
 
 ## 6. Test Sound & Detection Evidence
 
-* **Pi-Owned Deterrence:** The Pi generates the bounded warning tone locally. The selected pitch and actual playback-start result are included in the incident payload, persisted in `response_events`, and delivered to the Android application. Telegram is diagnostic only.
-* **Detection Evidence:** Subscribes to the Pi's read-only dashboard WebSocket and pairs a threat event with the corresponding Pi-generated annotated JPEG by source and frame ID. The image is downloadable from the portal.
-* **Telegram Evidence:** The Pi sends the annotated detection image through Telegram `sendPhoto`, with event ID, labels and confidence in the caption. Inference does not wait for Telegram delivery.
-
+- **Pi-Owned Deterrence:** The Pi generates the bounded warning tone locally. The selected pitch and actual playback-start result are included in the incident payload, persisted in `response_events`, and delivered to the Android application. Telegram is diagnostic only.
+- **Detection Evidence:** Subscribes to the Pi's read-only dashboard WebSocket and pairs a threat event with the corresponding Pi-generated annotated JPEG by source and frame ID. The image is downloadable from the portal.
+- **Telegram Evidence:** The Pi sends the annotated detection image through Telegram `sendPhoto`, with event ID, labels and confidence in the caption. Inference does not wait for Telegram delivery.
 
 ## 7. Audio and Incident Delivery Ownership
 

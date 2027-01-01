@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { useVolunteer } from '../context/VolunteerContext';
-import { StatusBadge } from './StatusBadge';
-import { Shield, Settings, LogOut, Lock, Radio } from 'lucide-react';
+import React, { useState, useEffect } from "react";
+import { useVolunteer } from "../context/VolunteerContext";
+import { StatusBadge } from "./StatusBadge";
+import { Shield, Settings, LogOut, Lock, Radio } from "lucide-react";
 
 interface HeaderProps {
   onOpenAuth: () => void;
@@ -9,24 +9,28 @@ interface HeaderProps {
   onOpenDocs: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onOpenAuth, onOpenConfig, onOpenDocs }) => {
+export const Header: React.FC<HeaderProps> = ({
+  onOpenAuth,
+  onOpenConfig,
+  onOpenDocs,
+}) => {
   const { connectionState, session, logout, config } = useVolunteer();
-  const [timeLeft, setTimeLeft] = useState<string>('');
+  const [timeLeft, setTimeLeft] = useState<string>("");
 
   useEffect(() => {
     if (!session) {
-      setTimeLeft('');
+      setTimeLeft("");
       return;
     }
 
     const updateTimer = () => {
       const remainingMs = session.expiresAt - Date.now();
       if (remainingMs <= 0) {
-        setTimeLeft('EXPIRED');
+        setTimeLeft("EXPIRED");
       } else {
         const mins = Math.floor(remainingMs / 60000);
         const secs = Math.floor((remainingMs % 60000) / 1000);
-        setTimeLeft(`${mins}:${secs < 10 ? '0' : ''}${secs}`);
+        setTimeLeft(`${mins}:${secs < 10 ? "0" : ""}${secs}`);
       }
     };
 
@@ -36,7 +40,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenAuth, onOpenConfig, onOpen
   }, [session]);
 
   return (
-    <header className="w-full bg-[#000000] border-b border-[#3c3c3c] sticky top-0 z-40">
+    <header className="w-full bg-[#000000] border-b border-[#3c3c3c] relative z-40">
       {/* Top micro banner for Dev/Mock notice */}
       {config.mockMode && (
         <div className="bg-[#1a1a1a] border-b border-[#3c3c3c] text-center py-1 px-4 text-xs font-mono text-[#bfbfbf] flex items-center justify-center gap-2">
@@ -59,7 +63,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenAuth, onOpenConfig, onOpen
           </div>
           <div className="flex flex-col">
             <div className="flex items-center gap-2">
-              <span className="font-mono text-base font-semibold tracking-wider text-[#f5f5f5]">
+              <span className="font-mono text-base font-normal tracking-wider text-[#f5f5f5]">
                 AWARESPAN
               </span>
               <span className="text-[10px] font-mono uppercase bg-[#1a1a1a] text-[#bfbfbf] px-1.5 py-0.5 border border-[#3c3c3c]">
@@ -74,7 +78,10 @@ export const Header: React.FC<HeaderProps> = ({ onOpenAuth, onOpenConfig, onOpen
 
         {/* Center / Right controls */}
         <div className="flex items-center gap-3 sm:gap-4">
-          <StatusBadge state={connectionState} className="hidden md:inline-flex" />
+          <StatusBadge
+            state={connectionState}
+            className="hidden md:inline-flex"
+          />
 
           {/* Node Docs Trigger */}
           <button

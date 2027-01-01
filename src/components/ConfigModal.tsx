@@ -1,13 +1,16 @@
-import React, { useState } from 'react';
-import { useVolunteer } from '../context/VolunteerContext';
-import { Settings, X, Save, AlertTriangle } from 'lucide-react';
+import React, { useState } from "react";
+import { useVolunteer } from "../context/VolunteerContext";
+import { Settings, X, Save, AlertTriangle } from "lucide-react";
 
 interface ConfigModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-export const ConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose }) => {
+export const ConfigModal: React.FC<ConfigModalProps> = ({
+  isOpen,
+  onClose,
+}) => {
   const { config, updateConfig } = useVolunteer();
 
   const [piHost, setPiHost] = useState(config.piHost);
@@ -34,7 +37,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose }) => 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-      <div className="w-full max-w-lg bg-[#000000] border border-[#3c3c3c] shadow-2xl relative">
+      <div className="w-full max-w-lg bg-[#000000] border border-[#3c3c3c]  relative">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#3c3c3c] bg-[#1a1a1a]">
           <div className="flex items-center gap-2">
@@ -75,8 +78,13 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose }) => 
             <div className="p-3 bg-amber-950/40 border border-amber-800 text-amber-300 text-xs font-mono flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <div>
-                <strong>Live Pi Mode:</strong> The frontend will connect directly to{' '}
-                <code>{useSsl ? 'wss' : 'ws'}://{piHost}:{gatewayPort}/ws/volunteer</code> for authenticated media, plus runtime health/dashboard on port {piPort}. No responses are fabricated.
+                <strong>Live Pi Mode:</strong> The frontend will connect
+                directly to{" "}
+                <code>
+                  {useSsl ? "wss" : "ws"}://{piHost}:{gatewayPort}/ws/volunteer
+                </code>{" "}
+                for authenticated media, plus runtime health/dashboard on port{" "}
+                {piPort}. No responses are fabricated.
               </div>
             </div>
           )}
@@ -143,7 +151,10 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose }) => 
               onChange={(e) => setUseSsl(e.target.checked)}
               className="w-4 h-4 accent-[#ff4f2b] cursor-pointer"
             />
-            <label htmlFor="useSsl" className="text-xs font-mono text-[#bfbfbf] cursor-pointer">
+            <label
+              htmlFor="useSsl"
+              className="text-xs font-mono text-[#bfbfbf] cursor-pointer"
+            >
               Use Secure Transport (WSS / HTTPS)
             </label>
           </div>
@@ -157,7 +168,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose }) => 
               <button
                 type="button"
                 onClick={() => {
-                  setPiHost('localhost');
+                  setPiHost("localhost");
                   setPiPort(8766);
                   setGatewayPort(8443);
                   setMockMode(false);
@@ -169,7 +180,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose }) => 
               <button
                 type="button"
                 onClick={() => {
-                  setPiHost('10.42.0.1');
+                  setPiHost("10.42.0.1");
                   setPiPort(8766);
                   setGatewayPort(8443);
                   setMockMode(false);
@@ -181,7 +192,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose }) => 
               <button
                 type="button"
                 onClick={() => {
-                  setPiHost('192.168.1.50');
+                  setPiHost("192.168.1.50");
                   setPiPort(8766);
                   setGatewayPort(8443);
                   setMockMode(true);

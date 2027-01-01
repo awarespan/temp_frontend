@@ -8,11 +8,21 @@
  * - Dev/Mock Mode: High-fidelity simulator for end-to-end testing without hardware.
  */
 
-import { AnnotatedFramePayload, FramePayload, PiDetectionEvent, PiNodeCapabilities, PiNodeConfig, VolunteerMode } from '../types';
+import {
+  AnnotatedFramePayload,
+  FramePayload,
+  PiDetectionEvent,
+  PiNodeCapabilities,
+  PiNodeConfig,
+  VolunteerMode,
+} from "../types";
 
 export interface PiClientCallbacks {
-  onStatusChange: (status: 'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'rejected') => void;
-  onSourceAcknowledged: (source: 'camera' | 'microphone') => void;
+  onStatusChange: (
+    status:
+      "connecting" | "connected" | "reconnecting" | "disconnected" | "rejected",
+  ) => void;
+  onSourceAcknowledged: (source: "camera" | "microphone") => void;
   onLatencyUpdate: (latencyMs: number) => void;
   onHeartbeat: (timestamp: number) => void;
   onError: (error: string) => void;
@@ -20,7 +30,7 @@ export interface PiClientCallbacks {
   onAnnotatedFrame?: (frame: AnnotatedFramePayload) => void;
   onDetectionEvent?: (event: PiDetectionEvent) => void;
   onCapabilities?: (capabilities: PiNodeCapabilities) => void;
-  onSourceRejected?: (source: 'camera' | 'microphone', reason: string) => void;
+  onSourceRejected?: (source: "camera" | "microphone", reason: string) => void;
 }
 
 /**
@@ -28,7 +38,7 @@ export interface PiClientCallbacks {
  * AWSP | type | source length | source | sequence | timestamp | payload length | JPEG bytes.
  */
 export const encodeVolunteerFrame = (payload: FramePayload): ArrayBuffer => {
-  const source = new TextEncoder().encode('portal');
+  const source = new TextEncoder().encode("portal");
   const binary = atob(payload.jpeg_b64);
   const jpeg = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) jpeg[i] = binary.charCodeAt(i);
@@ -42,7 +52,11 @@ export const encodeVolunteerFrame = (payload: FramePayload): ArrayBuffer => {
   let offset = 6 + source.length;
   view.setUint32(offset, payload.frame_id >>> 0, false);
   offset += 4;
-  view.setBigUint64(offset, BigInt(Math.max(0, Math.trunc(payload.ts_ms))), false);
+  view.setBigUint64(
+    offset,
+    BigInt(Math.max(0, Math.trunc(payload.ts_ms))),
+    false,
+  );
   offset += 8;
   view.setUint32(offset, jpeg.length, false);
   offset += 4;
@@ -59,7 +73,7 @@ export class PiConnectionClient {
   private isConnecting: boolean = false;
   private isConnected: boolean = false;
   private isVolunteering: boolean = false;
-  private activeMode: VolunteerMode = 'camera';
+  private activeMode: VolunteerMode = "camera";
   private pingInterval: number | null = null;
   private mockHeartbeatInterval: number | null = null;
   private reconnectTimer: number | null = null;
@@ -81,14 +95,19 @@ export class PiConnectionClient {
   /**
    * Check if Raspberry Pi node is online by probing /health.
    */
-  public async checkHealth(): Promise<{ online: boolean; nodeId?: string; capabilities?: PiNodeCapabilities; error?: string }> {
+  public async checkHealth(): Promise<{
+    online: boolean;
+    nodeId?: string;
+    capabilities?: PiNodeCapabilities;
+    error?: string;
+  }> {
     if (this.config.mockMode) {
       return { online: true, nodeId: this.config.nodeId };
     }
 
     return new Promise((resolve) => {
       try {
-        const protocol = this.config.useSsl ? 'wss' : 'ws';
+        const protocol = this.config.useSsl ? "wss" : "ws";
         const url = `${protocol}://${this.config.piHost}:${this.config.piPort}/health`;
         const socket = new WebSocket(url);
         let resolved = false;
@@ -96,8 +115,15 @@ export class PiConnectionClient {
         const timer = setTimeout(() => {
           if (!resolved) {
             resolved = true;
-            try { socket.close(); } catch (_) { /* ignore */ }
-            resolve({ online: false, error: 'Health probe timed out (2500ms)' });
+            try {
+              socket.close();
+            } catch (_) {
+              /* ignore */
+            }
+            resolve({
+              online: false,
+              error: "Health probe timed out (2500ms)",
+            });
           }
         }, 2500);
 
@@ -107,9 +133,14 @@ export class PiConnectionClient {
             clearTimeout(timer);
             try {
               const data = JSON.parse(event.data);
-              const capabilities = data.capabilities as PiNodeCapabilities | undefined;
+              const capabilities = data.capabilities as
+                PiNodeCapabilities | undefined;
               if (capabilities) this.callbacks.onCapabilities?.(capabilities);
-              resolve({ online: data.status === 'ok', nodeId: data.node, capabilities });
+              resolve({
+                online: data.status === "ok",
+                nodeId: data.node,
+                capabilities,
+              });
             } catch {
               resolve({ online: true, nodeId: this.config.nodeId });
             }
@@ -128,7 +159,10 @@ export class PiConnectionClient {
           if (!resolved) {
             resolved = true;
             clearTimeout(timer);
-            resolve({ online: false, error: 'Health socket closed without response' });
+            resolve({
+              online: false,
+              error: "Health socket closed without response",
+            });
           }
         };
       } catch (err: unknown) {
@@ -151,9 +185,15 @@ export class PiConnectionClient {
     this.activeMode = mode;
     this.reconnectAttempts = 0;
 
-    if (!this.config.mockMode && pairingExpiresAt !== undefined && Date.now() >= pairingExpiresAt) {
-      this.callbacks.onError('The one-use pairing token expired. Authenticate again before starting a stream.');
-      this.callbacks.onStatusChange('disconnected');
+    if (
+      !this.config.mockMode &&
+      pairingExpiresAt !== undefined &&
+      Date.now() >= pairingExpiresAt
+    ) {
+      this.callbacks.onError(
+        "The one-use pairing token expired. Authenticate again before starting a stream.",
+      );
+      this.callbacks.onStatusChange("disconnected");
       return false;
     }
 
@@ -162,7 +202,7 @@ export class PiConnectionClient {
 
   private async initiateSession(sessionToken: string): Promise<boolean> {
     this.isConnecting = true;
-    this.callbacks.onStatusChange('connecting');
+    this.callbacks.onStatusChange("connecting");
 
     if (this.config.mockMode) {
       return this.initiateMockSession(sessionToken);
@@ -179,16 +219,22 @@ export class PiConnectionClient {
       };
 
       try {
-        const protocol = this.config.useSsl ? 'wss' : 'ws';
+        const protocol = this.config.useSsl ? "wss" : "ws";
         const url = `${protocol}://${this.config.piHost}:${this.config.gatewayPort}/ws/volunteer`;
         this.ws = new WebSocket(url);
 
         connectionTimeout = window.setTimeout(() => {
           if (this.isConnecting) {
             this.isConnecting = false;
-            this.callbacks.onError(`Volunteer gateway at ${url} did not authorise the one-use pairing token within 8 seconds.`);
-            this.callbacks.onStatusChange('disconnected');
-            try { this.ws?.close(); } catch { /* ignore */ }
+            this.callbacks.onError(
+              `Volunteer gateway at ${url} did not authorise the one-use pairing token within 8 seconds.`,
+            );
+            this.callbacks.onStatusChange("disconnected");
+            try {
+              this.ws?.close();
+            } catch {
+              /* ignore */
+            }
             finish(false);
           }
         }, 8000);
@@ -196,53 +242,85 @@ export class PiConnectionClient {
         this.ws.onopen = () => {
           // The bearer token is sent inside the encrypted WebSocket, not in the URL.
           try {
-            this.ws?.send(JSON.stringify({ type: 'pairing_token', token: sessionToken }));
+            this.ws?.send(
+              JSON.stringify({ type: "pairing_token", token: sessionToken }),
+            );
           } catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
+            const message =
+              error instanceof Error ? error.message : String(error);
             this.callbacks.onError(`Could not send pairing token: ${message}`);
-            this.callbacks.onStatusChange('disconnected');
+            this.callbacks.onStatusChange("disconnected");
             finish(false);
-            try { this.ws?.close(); } catch { /* ignore */ }
+            try {
+              this.ws?.close();
+            } catch {
+              /* ignore */
+            }
           }
         };
 
         this.ws.onmessage = (event) => {
           try {
             const data = JSON.parse(event.data);
-            if (data.type === 'authorized') {
+            if (data.type === "authorized") {
               this.isConnecting = false;
               this.isConnected = true;
               this.isVolunteering = true;
-              this.callbacks.onStatusChange('connected');
+              this.callbacks.onStatusChange("connected");
               const granted: string[] = Array.isArray(data.granted_capabilities)
-                ? data.granted_capabilities : [];
-              if (granted.includes('camera')) this.callbacks.onSourceAcknowledged('camera');
-              if (granted.includes('microphone')) this.callbacks.onSourceAcknowledged('microphone');
+                ? data.granted_capabilities
+                : [];
+              // A permission grant is not proof that the browser opened or
+              // requested that source. Only acknowledge sources in this session.
+              if (
+                granted.includes("camera") &&
+                (this.activeMode === "camera" || this.activeMode === "both")
+              ) {
+                this.callbacks.onSourceAcknowledged("camera");
+              }
+              if (
+                granted.includes("microphone") &&
+                (this.activeMode === "microphone" || this.activeMode === "both")
+              ) {
+                this.callbacks.onSourceAcknowledged("microphone");
+              }
               this.connectDashboardFeed();
               this.startHeartbeatMonitor();
               this.callbacks.onHeartbeat(Date.now());
               finish(true);
               return;
             }
-            if (data.type === 'error' || data.type === 'reject') {
+            if (data.type === "error" || data.type === "reject") {
               this.isRejected = true;
-              const message = String(data.message || 'Volunteer gateway rejected the session.');
+              const message = String(
+                data.message || "Volunteer gateway rejected the session.",
+              );
               this.callbacks.onError(message);
-              this.callbacks.onStatusChange('rejected');
+              this.callbacks.onStatusChange("rejected");
               this.isConnecting = false;
               finish(false);
-              try { this.ws?.close(); } catch { /* ignore */ }
+              try {
+                this.ws?.close();
+              } catch {
+                /* ignore */
+              }
               return;
             }
-            if (data.type === 'pong' && this.lastPingSentTs > 0) {
+            if (data.type === "pong" && this.lastPingSentTs > 0) {
               this.callbacks.onLatencyUpdate(Date.now() - this.lastPingSentTs);
               this.callbacks.onHeartbeat(Date.now());
             }
-            if (data.type === 'capabilities') {
+            if (data.type === "capabilities") {
               this.callbacks.onCapabilities?.(data as PiNodeCapabilities);
             }
-            if (data.type === 'source_rejected' && (data.source === 'camera' || data.source === 'microphone')) {
-              this.callbacks.onSourceRejected?.(data.source, String(data.reason || 'Source rejected by node.'));
+            if (
+              data.type === "source_rejected" &&
+              (data.source === "camera" || data.source === "microphone")
+            ) {
+              this.callbacks.onSourceRejected?.(
+                data.source,
+                String(data.reason || "Source rejected by node."),
+              );
             }
           } catch {
             // Ignore non-JSON application messages; binary frames are server-to-client only here.
@@ -252,8 +330,10 @@ export class PiConnectionClient {
         this.ws.onerror = () => {
           if (this.isConnecting) {
             this.isConnecting = false;
-            this.callbacks.onError(`Failed to connect to volunteer gateway at ${url}`);
-            this.callbacks.onStatusChange('disconnected');
+            this.callbacks.onError(
+              `Failed to connect to volunteer gateway at ${url}`,
+            );
+            this.callbacks.onStatusChange("disconnected");
             finish(false);
           }
         };
@@ -266,22 +346,28 @@ export class PiConnectionClient {
           this.stopHeartbeatMonitor();
           this.closeDashboardFeed();
           if (!settled) {
-            this.callbacks.onStatusChange(this.isRejected ? 'rejected' : 'disconnected');
+            this.callbacks.onStatusChange(
+              this.isRejected ? "rejected" : "disconnected",
+            );
             finish(false);
           } else if (this.isRejected) {
-            this.callbacks.onClose(event.reason || 'Session rejected by gateway');
+            this.callbacks.onClose(
+              event.reason || "Session rejected by gateway",
+            );
           } else if (!this.manualStop && wasConnected) {
-            this.handleUnexpectedDisconnect(event.reason || 'Volunteer gateway connection closed');
+            this.handleUnexpectedDisconnect(
+              event.reason || "Volunteer gateway connection closed",
+            );
           } else {
-            this.callbacks.onStatusChange('disconnected');
-            this.callbacks.onClose(event.reason || 'Session closed');
+            this.callbacks.onStatusChange("disconnected");
+            this.callbacks.onClose(event.reason || "Session closed");
           }
         };
       } catch (err: unknown) {
         this.isConnecting = false;
         const msg = err instanceof Error ? err.message : String(err);
         this.callbacks.onError(`WebSocket instantiation error: ${msg}`);
-        this.callbacks.onStatusChange('disconnected');
+        this.callbacks.onStatusChange("disconnected");
         finish(false);
       }
     });
@@ -293,9 +379,15 @@ export class PiConnectionClient {
    */
   private connectDashboardFeed(): void {
     if (this.config.mockMode || !this.isConnected || this.manualStop) return;
-    if (!this.callbacks.onAnnotatedFrame && !this.callbacks.onDetectionEvent) return;
-    if (this.dashboardWs && (this.dashboardWs.readyState === WebSocket.OPEN || this.dashboardWs.readyState === WebSocket.CONNECTING)) return;
-    const protocol = this.config.useSsl ? 'wss' : 'ws';
+    if (!this.callbacks.onAnnotatedFrame && !this.callbacks.onDetectionEvent)
+      return;
+    if (
+      this.dashboardWs &&
+      (this.dashboardWs.readyState === WebSocket.OPEN ||
+        this.dashboardWs.readyState === WebSocket.CONNECTING)
+    )
+      return;
+    const protocol = this.config.useSsl ? "wss" : "ws";
     const url = `${protocol}://${this.config.piHost}:${this.config.piPort}/`;
     try {
       const socket = new WebSocket(url);
@@ -303,22 +395,32 @@ export class PiConnectionClient {
       socket.onmessage = (message) => {
         try {
           const data = JSON.parse(message.data);
-          if (data.type === 'capabilities') {
+          if (data.type === "capabilities") {
             this.callbacks.onCapabilities?.(data as PiNodeCapabilities);
-          } else if (data.type === 'frame' && typeof data.annotated_b64 === 'string') {
+          } else if (
+            data.type === "frame" &&
+            typeof data.annotated_b64 === "string"
+          ) {
             this.callbacks.onAnnotatedFrame?.(data as AnnotatedFramePayload);
-          } else if (data.type === 'log' && data.event?.event_id) {
+          } else if (data.type === "log" && data.event?.event_id) {
             this.callbacks.onDetectionEvent?.(data.event as PiDetectionEvent);
           }
-        } catch { /* Ignore unrelated dashboard messages. */ }
+        } catch {
+          /* Ignore unrelated dashboard messages. */
+        }
       };
       socket.onclose = () => {
         if (this.dashboardWs === socket) this.dashboardWs = null;
         if (this.isConnected && !this.manualStop) {
-          this.dashboardReconnectTimer = window.setTimeout(() => this.connectDashboardFeed(), 2000);
+          this.dashboardReconnectTimer = window.setTimeout(
+            () => this.connectDashboardFeed(),
+            2000,
+          );
         }
       };
-      socket.onerror = () => { /* Dashboard reconnects independently of media ingest. */ };
+      socket.onerror = () => {
+        /* Dashboard reconnects independently of media ingest. */
+      };
     } catch {
       this.dashboardWs = null;
     }
@@ -333,7 +435,11 @@ export class PiConnectionClient {
       const socket = this.dashboardWs;
       this.dashboardWs = null;
       socket.onclose = null;
-      try { socket.close(); } catch { /* already closed */ }
+      try {
+        socket.close();
+      } catch {
+        /* already closed */
+      }
     }
   }
 
@@ -351,18 +457,18 @@ export class PiConnectionClient {
         this.isConnecting = false;
         this.isConnected = true;
         this.isVolunteering = true;
-        this.callbacks.onStatusChange('connected');
+        this.callbacks.onStatusChange("connected");
 
         // Simulate Pi node individual source acknowledgements
-        if (this.activeMode === 'camera' || this.activeMode === 'both') {
+        if (this.activeMode === "camera" || this.activeMode === "both") {
           setTimeout(() => {
-            this.callbacks.onSourceAcknowledged('camera');
+            this.callbacks.onSourceAcknowledged("camera");
           }, 150);
         }
 
-        if (this.activeMode === 'microphone' || this.activeMode === 'both') {
+        if (this.activeMode === "microphone" || this.activeMode === "both") {
           setTimeout(() => {
-            this.callbacks.onSourceAcknowledged('microphone');
+            this.callbacks.onSourceAcknowledged("microphone");
           }, 300);
         }
 
@@ -390,7 +496,9 @@ export class PiConnectionClient {
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.lastPingSentTs = Date.now();
         try {
-          this.ws.send(JSON.stringify({ type: 'ping', ts_ms: this.lastPingSentTs }));
+          this.ws.send(
+            JSON.stringify({ type: "ping", ts_ms: this.lastPingSentTs }),
+          );
         } catch {
           // ignore
         }
@@ -416,24 +524,33 @@ export class PiConnectionClient {
     if (this.manualStop) return;
 
     if (!this.config.mockMode) {
-      this.callbacks.onStatusChange('disconnected');
-      this.callbacks.onError(`Volunteer connection lost (${reason}). Pairing tokens are single-use; authenticate again to reconnect.`);
+      this.callbacks.onStatusChange("disconnected");
+      this.callbacks.onError(
+        `Volunteer connection lost (${reason}). Pairing tokens are single-use; authenticate again to reconnect.`,
+      );
       this.callbacks.onClose(reason);
       return;
     }
 
     if (this.reconnectAttempts < this.maxReconnectAttempts) {
       this.reconnectAttempts += 1;
-      const delayMs = Math.min(1000 * Math.pow(2, this.reconnectAttempts - 1), 8000);
-      this.callbacks.onStatusChange('reconnecting');
-      this.callbacks.onError(`Connection lost (${reason}). Retrying in ${delayMs / 1000}s (attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts})...`);
+      const delayMs = Math.min(
+        1000 * Math.pow(2, this.reconnectAttempts - 1),
+        8000,
+      );
+      this.callbacks.onStatusChange("reconnecting");
+      this.callbacks.onError(
+        `Connection lost (${reason}). Retrying in ${delayMs / 1000}s (attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts})...`,
+      );
 
       this.reconnectTimer = window.setTimeout(() => {
-        this.initiateSession('reconnect-token');
+        this.initiateSession("reconnect-token");
       }, delayMs);
     } else {
-      this.callbacks.onStatusChange('disconnected');
-      this.callbacks.onError(`Connection failed after ${this.maxReconnectAttempts} reconnect attempts. Raspberry Pi unreachable.`);
+      this.callbacks.onStatusChange("disconnected");
+      this.callbacks.onError(
+        `Connection failed after ${this.maxReconnectAttempts} reconnect attempts. Raspberry Pi unreachable.`,
+      );
       this.disconnect();
     }
   }
@@ -455,7 +572,7 @@ export class PiConnectionClient {
         this.ws.send(encodeVolunteerFrame(payload));
         return true;
       } catch (e) {
-        console.warn('[PiClient] Frame send error:', e);
+        console.warn("[PiClient] Frame send error:", e);
         return false;
       }
     }
@@ -476,14 +593,20 @@ export class PiConnectionClient {
     // Browser MediaRecorder Blob/WebM chunks aren't pcm_s16le. The edge runtime
     // currently advertises browser microphone ingestion as unavailable, so do not
     // send an incompatible or misleading audio payload.
-    this.callbacks.onSourceRejected?.('microphone', 'Browser microphone PCM ingestion is not enabled by the deployed edge runtime.');
+    this.callbacks.onSourceRejected?.(
+      "microphone",
+      "Browser microphone PCM ingestion is not enabled by the deployed edge runtime.",
+    );
     return false;
   }
 
   /**
    * Gracefully stop volunteering and close connection.
    */
-  public disconnect(suppressStatusUpdate: boolean = false): void {
+  public disconnect(
+    suppressStatusUpdate: boolean = false,
+    reason: string = "client_cleanup",
+  ): void {
     this.manualStop = true;
     this.isVolunteering = false;
     this.isConnected = false;
@@ -500,17 +623,19 @@ export class PiConnectionClient {
     if (this.ws) {
       try {
         if (this.ws.readyState === WebSocket.OPEN) {
-          this.ws.send(JSON.stringify({ type: 'disconnect', ts_ms: Date.now() }));
+          this.ws.send(
+            JSON.stringify({ type: "disconnect", ts_ms: Date.now(), reason }),
+          );
         }
         this.ws.close();
       } catch (e) {
-        console.warn('[PiClient] Disconnect error:', e);
+        console.warn("[PiClient] Disconnect error:", e);
       }
       this.ws = null;
     }
 
     if (!suppressStatusUpdate) {
-      this.callbacks.onStatusChange('disconnected');
+      this.callbacks.onStatusChange("disconnected");
     }
   }
 
